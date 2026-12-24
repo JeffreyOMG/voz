@@ -1,0 +1,10 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voz de Karito</title>
+<body style="background:#000;color:#fff;font:1.1rem system-ui;text-align:center;padding:3rem 1rem">
+<button id="b" style="font:inherit;padding:1rem 2rem;border-radius:2rem;border:0">Hablar</button><p id="p" aria-live="polite">Toca Hablar y di tu pregunta.</p>
+<script>
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,p=document.getElementById('p');
+function oir(){if(!SR){p.textContent='Este navegador no reconoce voz. Usa Chrome o Edge.';return}const r=new SR();r.lang='es-CO';
+r.onresult=e=>{const t=e.results[0][0].transcript;if(!window.opener){p.textContent='Abre esta ventana desde el panel.';return}window.opener.postMessage({voz:t},'*');window.close()};
+r.onerror=e=>{p.textContent='No se pudo escuchar ('+e.error+').'};p.textContent='Te escucho…';r.start()}
+document.getElementById('b').onclick=oir;
+</script></body></html>
