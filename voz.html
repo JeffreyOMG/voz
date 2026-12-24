@@ -1,10 +1,53 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voz de Karito</title>
-<body style="background:#000;color:#fff;font:1.1rem system-ui;text-align:center;padding:3rem 1rem">
-<button id="b" style="font:inherit;padding:1rem 2rem;border-radius:2rem;border:0">Hablar</button><p id="p" aria-live="polite">Toca Hablar y di tu pregunta.</p>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voz de Karito</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1rem;text-align:center;font:1rem/1.5 system-ui,"Segoe UI",sans-serif;color:#fff;background:radial-gradient(circle at 50% 35%,#0d3b2a,#04100c 65%,#000)}
+#b{width:14rem;height:14rem;flex:none;border:0;padding:0;border-radius:50%;cursor:pointer;background:#000;transition:transform .5s}
+#b canvas{display:block;width:100%;height:100%;border-radius:50%}
+#b:focus-visible{outline:3px solid #fff;outline-offset:5px}
+.oye #b{transform:scale(1.08)}
+#e{margin:0;padding:.35rem 1rem;border-radius:2rem;border:1px solid #14532d;background:#052e1c;color:#a7f3d0;font-weight:600}
+.error #e{border-color:#7f1d1d;background:#2b0b0b;color:#fecaca}
+#t{margin:0;min-height:3rem;max-width:22rem;font-size:1.35rem;font-weight:600}
+small{color:#94a3b8}
+</style></head><body>
+<button id="b" type="button" aria-label="Hablar o detener"><canvas width="360" height="360" aria-hidden="true"></canvas></button>
+<p id="e" role="status">Toca la esfera para hablar</p>
+<p id="t" aria-live="polite">¿En qué te ayudo?</p>
+<small>Prueba: «¿Quién debe?» o «Sincroniza»</small>
 <script>
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition,p=document.getElementById('p');
-function oir(){if(!SR){p.textContent='Este navegador no reconoce voz. Usa Chrome o Edge.';return}const r=new SR();r.lang='es-CO';
-r.onresult=e=>{const t=e.results[0][0].transcript;if(!window.opener){p.textContent='Abre esta ventana desde el panel.';return}window.opener.postMessage({voz:t},'*');window.close()};
-r.onerror=e=>{p.textContent='No se pudo escuchar ('+e.error+').'};p.textContent='Te escucho…';r.start()}
-document.getElementById('b').onclick=oir;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,$=i=>document.getElementById(i);
+let r=null;
+const estado=(c,m)=>{document.body.className=c;$('e').textContent=m};
+const errores={'not-allowed':'Permite el micrófono y toca la esfera','no-speech':'No te escuché. Toca para repetir','audio-capture':'No encuentro el micrófono','network':'Sin conexión a internet'};
+function oir(){
+  if(r){r.abort();return}
+  if(!SR)return estado('error','Usa Chrome o Edge para hablar');
+  r=new SR();r.lang='es-CO';r.interimResults=true;let fallo=false,listo=false;
+  r.onresult=ev=>{const res=ev.results[ev.results.length-1],texto=res[0].transcript;$('t').textContent=texto;
+    if(!res.isFinal||listo)return;listo=true;
+    if(!window.opener){fallo=true;return estado('error','Abre esta ventana desde el panel')}
+    estado('','Enviando…');window.opener.postMessage({voz:texto},'*');setTimeout(()=>window.close(),700)};
+  r.onerror=ev=>{if(ev.error==='aborted')return;fallo=true;estado('error',errores[ev.error]||'No se pudo escuchar ('+ev.error+')')};
+  r.onend=()=>{r=null;if(!fallo&&!listo)estado('','Toca la esfera para hablar')};
+  estado('oye','Te escucho…');$('t').textContent='';r.start();
+}
+// El mismo círculo del asistente del panel
+const {sin,cos,PI}=Math,quieto=matchMedia('(prefers-reduced-motion:reduce)').matches,g=document.querySelector('canvas').getContext('2d');
+function pinta(g,t,fuerza){g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,360,360);g.save();g.translate(180,180);g.globalCompositeOperation='lighter';
+const luz=(x,y,r,c)=>{const d=g.createRadialGradient(x,y,0,x,y,r);d.addColorStop(0,c[0]);d.addColorStop(.75,c[1]);d.addColorStop(1,'transparent');g.fillStyle=d;g.beginPath();g.arc(x,y,r,0,2*PI);g.fill()};
+luz(45+14*sin(t*.9),-28+16*cos(t*.7),112,['#e8456699','#a8203866']);
+luz(-48+16*cos(t*.8),30+14*sin(t*1.1),112,['#2b8cffaa','#0b3f9e77']);
+[['#7dffd9','#1b9e9a',.45,0],['#ff9ac0','#b3305f',-.35,2.1],['#8fd8ff','#2455d6',.28,4.2]].forEach(([c1,c2,v,f])=>{g.save();g.rotate(t*v+f);
+const largo=128+18*sin(t*1.3+f)*fuerza,ancho=(30+26*sin(t*1.7+f))*fuerza,d=g.createLinearGradient(-largo,0,largo,0);
+d.addColorStop(0,'transparent');d.addColorStop(.2,c2+'bb');d.addColorStop(.5,c1+'ee');d.addColorStop(.8,c2+'bb');d.addColorStop(1,'transparent');g.fillStyle=d;g.beginPath();g.moveTo(-largo,0);
+g.bezierCurveTo(-largo*.55,-ancho*1.7,-largo*.15,-ancho*.2,0,0);g.bezierCurveTo(largo*.15,ancho*.2,largo*.55,ancho*1.7,largo,0);
+g.bezierCurveTo(largo*.55,ancho*.35,largo*.15,ancho*.5,0,0);g.bezierCurveTo(-largo*.15,-ancho*.5,-largo*.55,-ancho*.35,-largo,0);g.fill();g.restore()});
+luz(0,0,62+10*sin(t*2.4)*fuerza,['#ffffff','#ffffff22']);
+g.strokeStyle='#4a78c855';g.lineWidth=5;g.beginPath();g.arc(0,0,172,0,2*PI);g.stroke();g.restore()}
+let reloj=0,antes=0;
+(function cuadro(ms){const paso=Math.min(.05,(ms-antes)/1000||0),oye=document.body.classList.contains('oye');antes=ms;
+reloj+=paso*(oye?1.6:.8);pinta(g,reloj+1,oye?1.15:1);if(!quieto)requestAnimationFrame(cuadro)})(0);
+$('b').onclick=oir;
+oir();
 </script></body></html>
